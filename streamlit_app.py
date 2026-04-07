@@ -4,8 +4,7 @@ import pandas as pd
 # Page Config
 st.set_page_config(page_title="Restaurant Feasibility Tool", layout="wide")
 
-st.title("🍣 Restaurant Feasibility & Payback Model")
-st.markdown("Test your Izakaya or restaurant ideas against local Lexington/Arlington market rates.")
+st.title("Restaurant Feasibility & Payback Model")
 
 # --- SIDEBAR: INPUTS ---
 with st.sidebar:
@@ -21,17 +20,23 @@ with st.sidebar:
     avg_check = st.slider("Average Check per Guest ($)", 25, 150, 65)
     turns = st.slider("Daily Table Turns", 0.5, 4.0, 1.5, step=0.1)
     days_open = st.number_input("Days Open per Month", value=26)
+    
+    # Calculate revenue early so we can use it for the labor percentage display
+    monthly_rev = seats * turns * avg_check * days_open
 
     st.header("⚖️ 3. Operating Costs")
     cogs_pct = st.slider("COGS % (Food & Beverage)", 15, 45, 28)
+    
     labor_monthly = st.number_input("Monthly Labor Costs ($)", value=24000, help="Assume $15/hr minimum + payroll taxes.")
+    
+    # NEW: Calculate and display Labor % right here in the sidebar
+    labor_pct = (labor_monthly / monthly_rev * 100) if monthly_rev > 0 else 0
+    st.sidebar.markdown(f"📊 **Labor is {labor_pct:.1f}% of Revenue**")
+    
     rent_monthly = st.number_input("Monthly Rent (NNN) ($)", value=8000, help="Lexington avg retail is ~$33/sq ft.")
     misc_fixed = st.number_input("Utilities & Marketing ($)", value=2500)
 
 # --- CALCULATIONS ---
-# Revenue
-monthly_rev = seats * turns * avg_check * days_open
-
 # Contribution Margin (Revenue - Variable Costs)
 monthly_cogs = monthly_rev * (cogs_pct / 100)
 contribution_margin = monthly_rev - monthly_cogs
@@ -46,7 +51,8 @@ payback_months = total_investment / monthly_net if monthly_net > 0 else 0
 m1, m2, m3, m4 = st.columns(4)
 m1.metric("Monthly Revenue", f"${monthly_rev:,.0f}")
 m2.metric("Contribution Margin", f"${contribution_margin:,.0f}", f"{cm_ratio:.1f}%")
-m3.metric("Monthly Net Profit", f"${monthly_net:,.0f}")
+# NEW: Added Labor % as a sub-metric to the profit
+m3.metric("Monthly Net Profit", f"${monthly_net:,.0f}", f"Labor: {labor_pct:.1f}%") 
 m4.metric("Payback Period", f"{payback_months:.1f} Mo" if payback_months > 0 else "N/A")
 
 st.divider()
@@ -74,12 +80,13 @@ with col_right:
 st.divider()
 
 # --- PAYBACK GRAPH ---
+#
 if monthly_net > 0:
     st.subheader("📅 Payback Timeline (36 Months)")
     months = list(range(0, 37))
     cash_flow = [(-total_investment + (monthly_net * m)) for m in months]
     st.area_chart(pd.DataFrame({"Cumulative Cash Flow": cash_flow}, index=months))
-    
+
     if payback_months <= 24:
         st.success(f"**Feasibility High:** Payback in {payback_months:.1f} months.")
     else:
