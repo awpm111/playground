@@ -62,7 +62,7 @@ col_left, col_right = st.columns(2)
 
 with col_left:
     st.subheader("📊 Profitability Structure")
-    st.write("This shows how much of your revenue is 'consumed' by food costs vs. what is left for overhead.")
+    st.write("This shows how much of your MONTHLY revenue is 'consumed' by food costs vs. what is left for overhead.")
     chart_data = pd.DataFrame({
         "Category": ["COGS (Variable Cost)", "Contribution Margin"],
         "Value": [monthly_cogs, contribution_margin]
